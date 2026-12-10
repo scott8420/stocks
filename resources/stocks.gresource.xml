@@ -2,13 +2,19 @@
 <!-- Stocks resource bundle: the skin and the icons, compiled into the binary.
      GTK's icon lookup wants the trailing .../scalable/apps/ path, so the icon
      prefix ends there and App passes only /io/github/scott8420/Stocks/icons to
-     add_resource_path (GTK appends scalable/apps/ itself). -->
+     add_resource_path (GTK appends scalable/apps/ itself).
+
+     The bundle's names are stocks-logo / stocks-logo-symbolic, NOT the app
+     id: GTK searches ~/.local/share/icons before the bundle, so an icon an
+     older install.sh left there under the app id would win, and the window
+     would show the old logo (s004: About still drew the s003 icon). The
+     installed copies (install.sh) keep the app id, for the app grid. -->
 <gresources>
   <gresource prefix="/io/github/scott8420/Stocks">
     <file>look.css</file>
   </gresource>
   <gresource prefix="/io/github/scott8420/Stocks/icons/scalable/apps">
-    <file preprocess="xml-stripblanks" alias="io.github.scott8420.Stocks.svg">icons/scalable/apps/io.github.scott8420.Stocks.svg</file>
-    <file preprocess="xml-stripblanks" alias="io.github.scott8420.Stocks-symbolic.svg">icons/scalable/apps/io.github.scott8420.Stocks-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="stocks-logo.svg">icons/scalable/apps/io.github.scott8420.Stocks.svg</file>
+    <file preprocess="xml-stripblanks" alias="stocks-logo-symbolic.svg">icons/scalable/apps/io.github.scott8420.Stocks-symbolic.svg</file>
   </gresource>
 </gresources>

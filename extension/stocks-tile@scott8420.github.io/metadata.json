@@ -1,0 +1,8 @@
+{
+  "uuid": "stocks-tile@scott8420.github.io",
+  "name": "Stocks Tile",
+  "description": "The Stocks app's market ticker in quick settings: the Dow, Nasdaq, S&P 500 and Russell 2000 at a glance. Click to open Stocks.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "url": "https://github.com/scott8420/stocks",
+  "version": 1
+}

@@ -4,6 +4,7 @@
 #include <json.hpp>
 
 #include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <set>
@@ -103,9 +104,45 @@ const std::vector<Verb>& verbs() {
 
 const std::vector<std::string>& default_symbols() {
     static const std::vector<std::string> d = {
-        "^GSPC", "^IXIC", "^DJI", "AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "TSLA", "BTC-USD",
+        "AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "TSLA", "META", "BTC-USD",
     };
     return d;
+}
+
+const std::vector<Market>& markets() {
+    static const std::vector<Market> m = {
+        {"^DJI",  "Dow",          "Dow Jones Industrial Average"},
+        {"^IXIC", "Nasdaq",       "Nasdaq Composite"},
+        {"^GSPC", "S&P 500",      "S&P 500"},
+        {"^RUT",  "Russell 2000", "Russell 2000"},
+    };
+    return m;
+}
+
+const Market* find_market(std::string_view symbol) {
+    for (const auto& m : markets())
+        if (symbol == m.symbol) return &m;
+    return nullptr;
+}
+
+const std::vector<int>& refresh_choices() {
+    static const std::vector<int> c = {0, 15, 30, 60, 120, 300, 900};
+    return c;
+}
+
+std::string refresh_label(int secs) {
+    if (secs <= 0) return "Off";
+    if (secs < 60) return "Every " + std::to_string(secs) + " seconds";
+    if (secs == 60) return "Every minute";
+    return "Every " + std::to_string(secs / 60) + " minutes";
+}
+
+int snap_refresh(int secs) {
+    if (secs <= 0) return 0;
+    int best = refresh_choices()[1];
+    for (int c : refresh_choices())
+        if (c > 0 && std::abs(c - secs) < std::abs(best - secs)) best = c;
+    return best;
 }
 
 std::string to_json(const Saved& s) {
@@ -114,8 +151,22 @@ std::string to_json(const Saved& s) {
     j["symbols"] = s.symbols;
     j["range"] = s.range;
     j["show_points"] = s.show_points;
+    j["refresh_secs"] = s.refresh_secs;
+    j["show_ticker"] = s.show_ticker;
+    j["ticker_scroll"] = s.ticker_scroll;
+    j["ticker"] = s.ticker;
     return j.dump(2) + "\n";
 }
+
+namespace {
+std::vector<std::string> all_markets() {
+    std::vector<std::string> v;
+    for (const auto& m : markets()) v.push_back(m.symbol);
+    return v;
+}
+}  // namespace
+
+Saved::Saved() : ticker(all_markets()) {}
 
 Saved from_json(std::string_view text) {
     Saved out;
@@ -132,6 +183,21 @@ Saved from_json(std::string_view text) {
         if (range_from_label(it->get<std::string>())) out.range = it->get<std::string>();
     if (auto it = j.find("show_points"); it != j.end() && it->is_boolean())
         out.show_points = it->get<bool>();
+    if (auto it = j.find("refresh_secs"); it != j.end() && it->is_number_integer())
+        out.refresh_secs = snap_refresh(it->get<int>());
+    if (auto it = j.find("show_ticker"); it != j.end() && it->is_boolean())
+        out.show_ticker = it->get<bool>();
+    if (auto it = j.find("ticker_scroll"); it != j.end() && it->is_boolean())
+        out.ticker_scroll = it->get<bool>();
+    if (auto it = j.find("ticker"); it != j.end() && it->is_array()) {
+        // Keep catalog order and only known markets, whatever the file says.
+        std::set<std::string> want;
+        for (const auto& e : *it)
+            if (e.is_string()) want.insert(e.get<std::string>());
+        out.ticker.clear();
+        for (const auto& m : markets())
+            if (want.count(m.symbol)) out.ticker.push_back(m.symbol);
+    }
     return out;
 }
 

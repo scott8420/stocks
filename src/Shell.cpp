@@ -3,7 +3,9 @@
 #include "Chart.hpp"
 #include "Log.hpp"
 #include "Registry.hpp"
+#include "PreferencesDialog.hpp"
 #include "ShortcutsDialog.hpp"
+#include "Ticker.hpp"
 
 #include <glibmm/miscutils.h>
 
@@ -14,8 +16,10 @@ namespace stocks {
 
 Shell::Shell(bool demo)
     : m_quotes(demo),
-      m_refresh_button("shell.header.refresh"),
+      m_about_button("shell.header.about"),
       m_menu_button("shell.header.menu"),
+      m_root("shell.root", Gtk::Orientation::VERTICAL),
+      m_ticker_strip("shell.ticker-strip", Gtk::Orientation::HORIZONTAL),
       m_body("shell.body", Gtk::Orientation::HORIZONTAL),
       m_sidebar("shell.sidebar", Gtk::Orientation::VERTICAL),
       m_brand("shell.sidebar.brand"),
@@ -38,6 +42,7 @@ Shell::Shell(bool demo)
       m_d_price("shell.detail.price"),
       m_d_change("shell.detail.change"),
       m_d_asof("shell.detail.asof"),
+      m_d_add("shell.detail.add"),
       m_range_bar("shell.detail.ranges", Gtk::Orientation::HORIZONTAL),
       m_chart_caption("shell.detail.chart-caption"),
       m_chart_card("shell.detail.chart-card", Gtk::Orientation::VERTICAL),
@@ -45,6 +50,7 @@ Shell::Shell(bool demo)
     set_name("shell");
     registry::add("shell", this);
     m_saved_path = Glib::build_filename(Glib::get_user_config_dir(), "stocks", "watchlist.json");
+    m_snapshot_path = Glib::build_filename(Glib::get_user_cache_dir(), "stocks", "ticker.json");
 }
 
 Shell::~Shell() {
@@ -61,6 +67,11 @@ void Shell::build_ui() {
     const model::Saved saved = model::load_saved(m_saved_path);
     m_range  = model::range_from_label(saved.range).value_or(model::Range::D1);
     m_points = saved.show_points;
+    m_refresh_secs = saved.refresh_secs;
+    m_show_ticker = saved.show_ticker;
+    m_ticker_scroll = saved.ticker_scroll;
+    m_ticker->set_scroll(m_ticker_scroll);
+    m_ticker_syms = saved.ticker;
     {
         model::Watchlist::Loading load(m_watch);
         const auto& syms = saved.fresh ? model::default_symbols() : saved.symbols;
@@ -72,6 +83,10 @@ void Shell::build_ui() {
                  saved.fresh ? "the defaults" : m_saved_path);
     if (saved.fresh) save();
 
+    m_ticker_strip.set_visible(m_show_ticker && !m_ticker_syms.empty());
+    if (auto a = std::dynamic_pointer_cast<Gio::SimpleAction>(lookup_action("points"))) a->change_state(m_points);
+    restart_timer();
+    paint_ticker();
     repaint_list();
     const auto syms = m_watch.symbols();
     select(syms.empty() ? std::string{} : syms.front());

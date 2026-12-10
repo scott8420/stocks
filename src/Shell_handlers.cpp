@@ -2,7 +2,9 @@
 #include "AboutWindow.hpp"
 #include "Log.hpp"
 #include "Registry.hpp"
+#include "PreferencesDialog.hpp"
 #include "ShortcutsDialog.hpp"
+#include "Ticker.hpp"
 
 #include <giomm/simpleaction.h>
 
@@ -150,6 +152,40 @@ void Shell::on_shortcuts() {  // handler
 
 void Shell::on_dump_registry() {  // handler
     registry::dump();
+}
+
+// Preferences apply live: each change arrives here whole, is applied, saved.
+void Shell::on_preferences() {  // handler
+    if (!m_prefs)
+        m_prefs = std::make_unique<PreferencesDialog>(*this, [this](const PreferencesDialog::Prefs& p) {
+            const bool interval_changed = p.refresh_secs != m_refresh_secs;
+            m_refresh_secs = p.refresh_secs;
+            m_show_ticker = p.show_ticker;
+            m_ticker_scroll = p.ticker_scroll;
+            m_ticker->set_scroll(m_ticker_scroll);
+            m_ticker_syms = p.ticker;
+            if (auto lg = log::get(log::Area::Shell))
+                lg->info("prefs: refresh {}s, ticker {} ({} market(s))", m_refresh_secs,
+                         m_show_ticker ? "on" : "off", m_ticker_syms.size());
+            if (interval_changed) restart_timer();
+            m_ticker_strip.set_visible(m_show_ticker && !m_ticker_syms.empty());
+            for (const auto& s : m_ticker_syms)
+                if (!m_day.count(s)) fetch_day(s);
+            paint_ticker();
+            update_status();
+            save();
+        });
+    m_prefs->show_prefs({m_refresh_secs, m_show_ticker, m_ticker_scroll, m_ticker_syms});
+}
+
+// Viewing a market from the ticker that isn't in the list: one click adds it.
+void Shell::on_add_viewed() {  // handler
+    if (m_sel.empty() || m_watch.contains(m_sel)) return;
+    const std::string sym = m_sel;
+    if (model::watch::add(m_journal, m_watch, sym)) {
+        repaint_list();
+        select(sym);
+    }
 }
 
 }  // namespace stocks

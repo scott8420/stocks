@@ -8,6 +8,10 @@
 #   ~/.local/share/dbus-1/services the D-Bus service (DBusActivatable)
 #   ~/.local/share/icons/hicolor/  the colour icon + the symbolic one
 #   ~/.local/share/metainfo/       the AppStream file
+#   ~/.local/share/gnome-shell/extensions/stocks-tile@scott8420.github.io
+#                                  the quick-settings tile (enabled at login)
+#
+# ./install.sh --no-tile skips the tile.
 #
 # Builds first (./build.sh is incremental). Re-run after pulling changes.
 # ./install.sh --uninstall takes it all out. Your watchlist stays
@@ -25,13 +29,18 @@ ICONS="$DATA/icons/hicolor/scalable/apps"
 SYMBOLIC="$DATA/icons/hicolor/symbolic/apps"
 SERVICES="$DATA/dbus-1/services"
 META="$DATA/metainfo"
+UUID="stocks-tile@scott8420.github.io"
+TILE="$DATA/gnome-shell/extensions/$UUID"
 
 if [ "${1:-}" = "--uninstall" ]; then
+    command -v gnome-extensions >/dev/null && gnome-extensions disable "$UUID" 2>/dev/null || true
+    rm -rf "$TILE"
     rm -f "$APPS/$APP_ID.desktop" "$ICONS/$APP_ID.svg" "$SYMBOLIC/$APP_ID-symbolic.svg" \
           "$SERVICES/$APP_ID.service" "$META/$APP_ID.metainfo.xml" "$BIN/stocks"
     rm -rf "$LIB"
     command -v update-desktop-database >/dev/null && update-desktop-database "$APPS" || true
     echo "Stocks uninstalled. Kept: ~/.config/stocks (your watchlist)."
+    echo "Log out and in to clear the tile from quick settings."
     exit 0
 fi
 
@@ -50,9 +59,40 @@ cp "resources/icons/scalable/apps/$APP_ID-symbolic.svg" "$SYMBOLIC/$APP_ID-symbo
 cp "data/$APP_ID.metainfo.xml" "$META/$APP_ID.metainfo.xml"
 
 command -v update-desktop-database >/dev/null && update-desktop-database "$APPS" || true
-command -v gtk4-update-icon-cache  >/dev/null && gtk4-update-icon-cache -qtf "$DATA/icons/hicolor" || true
+# Refresh the icon cache, or the shell keeps drawing the previous icon.
+touch "$DATA/icons/hicolor"
+if   command -v gtk4-update-icon-cache >/dev/null; then gtk4-update-icon-cache -qtf "$DATA/icons/hicolor" || true
+elif command -v gtk-update-icon-cache  >/dev/null; then gtk-update-icon-cache  -qtf "$DATA/icons/hicolor" || true
+fi
+
+# -- the tile -------------------------------------------------------------------
+# Enabled through gsettings, not `gnome-extensions enable`: on Wayland the shell
+# doesn't know a brand-new extension until the next login, and the CLI refuses
+# one it doesn't know. The key is what the shell reads at login (Cairn's way).
+TILE_NEW=0
+if [ "${1:-}" != "--no-tile" ]; then
+    [ -d "$TILE" ] || TILE_NEW=1
+    mkdir -p "$TILE/icons"
+    cp -r "extension/$UUID/." "$TILE/"
+    cp "resources/icons/scalable/apps/$APP_ID-symbolic.svg" "$TILE/icons/"
+    if command -v gsettings >/dev/null && gsettings list-schemas 2>/dev/null | grep -qx org.gnome.shell; then
+        cur="$(gsettings get org.gnome.shell enabled-extensions)"
+        case "$cur" in
+            *"'$UUID'"*) ;;
+            "@as []"|"[]") gsettings set org.gnome.shell enabled-extensions "['$UUID']" ;;
+            *) gsettings set org.gnome.shell enabled-extensions "${cur%]}, '$UUID']" ;;
+        esac
+    fi
+fi
 
 echo ""
 echo "Installed Stocks: $LIB/stocks (linked from $BIN/stocks)."
 echo "It is in the app grid now. Try:  stocks --demo"
+if [ "${1:-}" != "--no-tile" ]; then
+    if [ "$TILE_NEW" = "1" ]; then
+        echo "The Stocks tile: log out and back in, then it is in quick settings."
+    else
+        echo "The Stocks tile was updated: log out and back in to load the new code."
+    fi
+fi
 case ":$PATH:" in *":$BIN:"*) ;; *) echo "Note: $BIN is not on your PATH." ;; esac

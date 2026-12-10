@@ -27,6 +27,8 @@ const std::map<std::string, Known>& known() {
         {"GOOGL",   {"Alphabet Inc.",             176,   "NasdaqGS",  "EQUITY",         "USD"}},
         {"AMZN",    {"Amazon.com, Inc.",          227,   "NasdaqGS",  "EQUITY",         "USD"}},
         {"TSLA",    {"Tesla, Inc.",               410,   "NasdaqGS",  "EQUITY",         "USD"}},
+        {"^RUT",    {"Russell 2000",              2390,  "Russell",   "INDEX",          "USD"}},
+        {"META",    {"Meta Platforms, Inc.",      612,   "NasdaqGS",  "EQUITY",         "USD"}},
         {"BTC-USD", {"Bitcoin USD",               97000, "CCC",       "CRYPTOCURRENCY", "USD"}},
     };
     return k;

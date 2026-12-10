@@ -131,6 +131,7 @@ const std::vector<ShortcutSpec>& shortcut_registry() {
         {"General", "win.shortcuts", {"<Ctrl>question", "<Ctrl>slash"}, "",
          "Keyboard shortcuts (this window)"},
         {"General", "win.about",     {"F1"}, "", "About Stocks"},
+        {"General", "win.preferences", {"<Ctrl>comma"}, "", "Preferences"},
         {"General", "win.quit",      {"<Ctrl>q"}, "", "Quit"},
 
         // -- Watchlist -------------------------------------------------------------
@@ -141,6 +142,7 @@ const std::vector<ShortcutSpec>& shortcut_registry() {
         // Doc-only: Delete is heard by the list, so the symbol box keeps it.
         {"Watchlist", "", {}, "Delete", "Remove the selected symbol (in the list)"},
         {"Watchlist", "", {}, "Click a change pill", "Switch % / points for every row"},
+        {"Watchlist", "", {}, "Click a market in the ticker", "Show it (Add to Watchlist from there)"},
     };
     return kReg;
 }

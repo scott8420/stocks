@@ -136,3 +136,29 @@ window.look .hero-sub { font-size: 1.05em; color: rgba(243,244,251,0.65); }
 
 window.look scrolledwindow, window.look viewport { background: transparent; }
 window.look popover contents { background-color: #1a1d33; color: #f3f4fb; }
+
+/* The ticker strip across the top. */
+window.look .ticker-strip {
+  background-color: rgba(0,0,0,0.22);
+  border-top: 1px solid rgba(255,255,255,0.06);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+/* Preferences and About. */
+window.look .pref-heading { font-size: 0.78em; font-weight: 800; letter-spacing: 1px; color: rgba(243,244,251,0.50); }
+window.look .pref-row { padding: 6px 0; }
+window.look stackswitcher.tabs {
+  background-color: rgba(255,255,255,0.06); border-radius: 12px; padding: 3px;
+  border: 1px solid rgba(255,255,255,0.07);
+}
+window.look stackswitcher.tabs button {
+  border-radius: 9px; padding: 4px 14px; border: none; box-shadow: none; background: transparent;
+  color: rgba(243,244,251,0.72); font-weight: 700;
+}
+window.look stackswitcher.tabs button:checked { background: rgba(255,255,255,0.20); color: #ffffff; }
+window.look dropdown > button { background: rgba(255,255,255,0.08); color: #ffffff; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); }
+window.look switch { background-color: rgba(255,255,255,0.16); }
+window.look switch:checked { background-color: #34d399; }
+window.look checkbutton check { background-color: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.25); }
+window.look checkbutton check:checked { background-color: #34d399; border-color: #34d399; color: #ffffff; }
+window.look link, window.look button.link { color: #93c5fd; }

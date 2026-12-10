@@ -13,6 +13,7 @@
 #include "model/Look.hpp"
 #include "model/Quote.hpp"
 #include "model/Shortcuts.hpp"
+#include "model/Snapshot.hpp"
 #include "model/Watchlist.hpp"
 
 #include <algorithm>
@@ -230,10 +231,46 @@ int main() {
         check("file: load", model::load_saved(path).symbols == sv.symbols);
         check("file: no tmp left", !std::filesystem::exists(path + ".tmp"));
         std::filesystem::remove_all(dir);
-        check("defaults: ten, all valid", model::default_symbols().size() == 10 && [] {
+        check("defaults: eight, all valid", model::default_symbols().size() == 8 && [] {
             for (auto& s : model::default_symbols()) if (!model::normalize_symbol(s)) return false;
             return true;
         }());
+    }
+
+    std::cout << "\nprefs: markets, refresh, the ticker\n";
+    {
+        check("markets: Dow, Nasdaq, S&P 500, Russell 2000",
+              model::markets().size() == 4 && std::string(model::markets()[0].symbol) == "^DJI" &&
+                  std::string(model::markets()[3].symbol) == "^RUT");
+        bool valid = true;
+        for (const auto& m : model::markets()) valid = valid && model::normalize_symbol(m.symbol) == std::optional<std::string>(m.symbol);
+        check("markets: symbols are normal", valid);
+        check("markets: find", model::find_market("^RUT") && !model::find_market("AAPL"));
+        check("refresh: labels", model::refresh_label(0) == "Off" && model::refresh_label(60) == "Every minute" &&
+                                 model::refresh_label(30) == "Every 30 seconds" &&
+                                 model::refresh_label(300) == "Every 5 minutes");
+        check("refresh: snap", model::snap_refresh(0) == 0 && model::snap_refresh(-5) == 0 &&
+                               model::snap_refresh(70) == 60 && model::snap_refresh(100000) == 900 &&
+                               model::snap_refresh(1) == 15);
+        model::Saved d;
+        check("prefs: defaults (1 min, ticker on, every market)",
+              d.refresh_secs == 60 && d.show_ticker && d.ticker.size() == 4);
+        model::Saved p;
+        p.refresh_secs = 300;
+        p.show_ticker = false;
+        p.ticker = {"^DJI", "^RUT"};
+        p.ticker_scroll = false;
+        auto b = model::from_json(model::to_json(p));
+        check("prefs: round trip", b.refresh_secs == 300 && !b.show_ticker && !b.ticker_scroll &&
+                                   join(b.ticker) == "^DJI,^RUT");
+        auto o = model::from_json(R"({"symbols":[],"ticker":["^RUT","AAPL","^DJI"],"refresh_secs":7})");
+        check("prefs: ticker keeps catalog order, drops non-markets", join(o.ticker) == "^DJI,^RUT");
+        check("prefs: odd interval snaps", o.refresh_secs == 15);
+        auto old = model::from_json(R"({"symbols":["AAPL"]})");
+        check("prefs: an s001 file gets the defaults", old.refresh_secs == 60 && old.show_ticker && old.ticker_scroll &&
+                                                           old.ticker.size() == 4);
+        auto none = model::from_json(R"({"ticker":[]})");
+        check("prefs: an empty ticker stays empty", none.ticker.empty());
     }
 
     std::cout << "\ndemo: through the real parser\n";
@@ -254,6 +291,8 @@ int main() {
         check("demo: any symbol works", u && u->symbol == "ZZZZ" && u->name == "ZZZZ Holdings");
         auto i = model::parse_chart(model::demo_chart_json("^GSPC", model::Range::D1, now));
         check("demo: known names", i && i->name == "S&P 500" && i->instrument == "INDEX");
+        auto rut = model::parse_chart(model::demo_chart_json("^RUT", model::Range::D1, now));
+        check("demo: Russell 2000", rut && rut->name == "Russell 2000");
     }
 
     std::cout << "\nlook: model and stylesheet agree\n";
@@ -273,6 +312,23 @@ int main() {
         check("tint_for", std::string(model::look::tint_for(1)) == "up" &&
                           std::string(model::look::tint_for(-1)) == "down" &&
                           std::string(model::look::tint_for(0)) == "flat");
+    }
+
+    std::cout << "\nsnapshot: the tile's file\n";
+    {
+        model::Snapshot s;
+        s.updated = 1765400400;
+        s.demo = true;
+        s.items = {{"^DJI", "Dow", "44,789.90", "+0.42%", 1}, {"^RUT", "Russell 2000", "2,363.72", "-1.10%", -1}};
+        const std::string j = model::snapshot_json(s);
+        check("snapshot: version 1 + fields", j.find("\"version\": 1") != std::string::npos &&
+                                              j.find("\"label\": \"Russell 2000\"") != std::string::npos &&
+                                              j.find("\"dir\": -1") != std::string::npos);
+        // Written where tools/test_tile_lib.mjs reads it (the JS side parses
+        // exactly what this code wrote).
+        const std::string out = std::string(STOCKS_BINARY_DIR) + "/tile-fixture.json";
+        check("snapshot: written", model::write_snapshot(out, s) && !std::filesystem::exists(out + ".tmp"));
+        check("snapshot: empty is valid", model::snapshot_json(model::Snapshot{}).find("\"items\": []") != std::string::npos);
     }
 
     std::cout << "\nshortcuts\n";

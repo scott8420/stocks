@@ -1,0 +1,37 @@
+/* Stocks Tile -- the quick-settings menu: one row per market. */
+
+.stocks-tile-row {
+    padding: 6px 12px;
+    spacing: 12px;
+}
+
+.stocks-tile-label {
+    font-weight: bold;
+    min-width: 110px;
+}
+
+.stocks-tile-price {
+    font-feature-settings: "tnum";
+    color: rgba(255, 255, 255, 0.75);
+    min-width: 90px;
+    text-align: right;
+}
+
+.stocks-tile-change {
+    font-weight: bold;
+    font-feature-settings: "tnum";
+    border-radius: 6px;
+    padding: 1px 8px;
+    min-width: 64px;
+    text-align: right;
+}
+
+.stocks-tile-up   { color: #ffffff; background-color: #059669; }
+.stocks-tile-down { color: #ffffff; background-color: #e11d48; }
+.stocks-tile-flat { color: #ffffff; background-color: rgba(148, 163, 184, 0.45); }
+
+.stocks-tile-note {
+    padding: 2px 14px 6px 14px;
+    font-size: 0.9em;
+    color: rgba(255, 255, 255, 0.6);
+}

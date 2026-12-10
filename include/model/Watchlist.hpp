@@ -12,9 +12,10 @@
 // shut (strays()); loading the saved list is the one honest exception and says
 // so with a `Loading` scope.
 //
-// Persistence is JSON: the symbols in order plus two view preferences (the
-// chart range and whether pills show % or points). The prefs are not undoable
-// -- they choose how to look, not what is kept.
+// Persistence is JSON: the symbols in order plus the preferences (the chart
+// range, % or points, the refresh interval, the ticker and its markets). The
+// preferences are not undoable -- they choose how to look and when to fetch,
+// not what is kept; Preferences applies them live and they are easy to set back.
 #include "model/Undo.hpp"
 
 #include <functional>
@@ -82,14 +83,34 @@ struct Verb {
 const std::vector<Verb>& verbs();
 }  // namespace watch
 
-// The symbols a first run starts with.
+// The symbols a first run starts with. (The big indexes ride in the ticker.)
 const std::vector<std::string>& default_symbols();
+
+// -- the markets the ticker can show -------------------------------------------
+struct Market {
+    const char* symbol;   // "^DJI"
+    const char* label;    // "Dow" -- what the ticker says
+    const char* name;     // "Dow Jones Industrial Average" -- the prefs row
+};
+const std::vector<Market>& markets();          // catalog order = ticker order
+const Market* find_market(std::string_view symbol);
+
+// -- auto-refresh ----------------------------------------------------------------
+// The intervals Preferences offers, in seconds; 0 = off.
+const std::vector<int>& refresh_choices();
+std::string refresh_label(int secs);           // "Every minute", "Off"
+int         snap_refresh(int secs);            // the nearest offered choice
 
 // -- persistence ---------------------------------------------------------------
 struct Saved {
+    Saved();                                        // ticker = every market
     std::vector<std::string> symbols;
     std::string              range = "1D";   // a RangeSpec label
     bool                     show_points = false;   // pills: false = %, true = points
+    int                      refresh_secs = 60;     // one of refresh_choices(); 0 = off
+    bool                     show_ticker = true;
+    bool                     ticker_scroll = true;  // a moving marquee; off = still
+    std::vector<std::string> ticker;                // market symbols, catalog order
     bool                     fresh = true;   // nothing was on disk (or it was unreadable)
 };
 std::string to_json(const Saved& s);

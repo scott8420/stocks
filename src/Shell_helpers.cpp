@@ -2,8 +2,10 @@
 #include "Chart.hpp"
 #include "Log.hpp"
 #include "Sparkline.hpp"
+#include "Ticker.hpp"
 #include "model/Format.hpp"
 #include "model/Look.hpp"
+#include "model/Snapshot.hpp"
 
 #include <glibmm/main.h>
 #include <gtkmm/editable.h>
@@ -49,16 +51,58 @@ std::string initials(const std::string& sym) {
 
 // -- fetching -------------------------------------------------------------------
 
-void Shell::refresh_all() {  // helper: every row's 1D quote
-    const auto syms = m_watch.symbols();
+void Shell::refresh_all() {  // helper: every row's + ticker's 1D quote
+    auto syms = m_watch.symbols();
+    if (m_show_ticker)
+        for (const auto& t : m_ticker_syms)
+            if (std::find(syms.begin(), syms.end(), t) == syms.end()) syms.push_back(t);
+    // A market being viewed from the ticker, but no longer in it, still refreshes.
+    if (!m_sel.empty() && std::find(syms.begin(), syms.end(), m_sel) == syms.end()) syms.push_back(m_sel);
     if (syms.empty()) { update_status(); return; }
-    m_inflight += static_cast<int>(syms.size());
+    for (const auto& sym : syms) fetch_day(sym);
+}
+
+void Shell::fetch_day(const std::string& sym) {  // helper: one 1D quote -> on_day
+    ++m_inflight;
     update_status();
-    for (const auto& sym : syms)
-        m_quotes.fetch(sym, model::Range::D1,
-                       [this, sym](std::optional<model::Series> s, const std::string& err) {
-                           on_day(sym, std::move(s), err);
-                       });
+    m_quotes.fetch(sym, model::Range::D1,
+                   [this, sym](std::optional<model::Series> s, const std::string& err) {
+                       on_day(sym, std::move(s), err);
+                   });
+}
+
+void Shell::paint_ticker() {  // helper: the strip from m_day, and the tile's file
+    std::vector<Ticker::Item> items;
+    model::Snapshot snap;
+    snap.demo = m_quotes.demo();
+    snap.updated = m_updated;
+    for (const auto& sym : m_ticker_syms) {
+        const model::Market* mk = model::find_market(sym);
+        Ticker::Item it{sym, mk ? mk->label : sym, "\u2014", "", 0};
+        if (auto q = m_day.find(sym); q != m_day.end()) {
+            it.price  = model::fmt_price(q->second.price);
+            it.change = m_points ? model::fmt_change(q->second.change()) : model::fmt_pct(q->second.change_pct());
+            it.dir    = model::direction(q->second.change());
+        }
+        snap.items.push_back({it.symbol, it.label, it.price, it.change, it.dir});
+        items.push_back(std::move(it));
+    }
+    m_ticker->set_items(std::move(items));
+    // The tile shows what the strip shows. Written only once there is a quote,
+    // so a start with no network doesn't blank the tile's last good numbers.
+    if (m_updated && !model::write_snapshot(m_snapshot_path, snap))
+        if (auto lg = log::get(log::Area::Store)) lg->warn("could not write {}", m_snapshot_path);
+}
+
+void Shell::restart_timer() {  // helper: m_refresh_secs -> the timer
+    m_timer.disconnect();
+    if (m_refresh_secs > 0)
+        m_timer = Glib::signal_timeout().connect_seconds(
+            [this] {
+                refresh_all();
+                return true;
+            },
+            static_cast<unsigned>(m_refresh_secs));
 }
 
 void Shell::on_day(const std::string& sym, std::optional<model::Series> s, const std::string& err) {  // helper
@@ -76,6 +120,7 @@ void Shell::on_day(const std::string& sym, std::optional<model::Series> s, const
         m_errors[sym] = err;
     }
     paint_row(sym);
+    if (std::find(m_ticker_syms.begin(), m_ticker_syms.end(), sym) != m_ticker_syms.end()) paint_ticker();
     if (sym == m_sel) paint_detail();
     update_status();
 }
@@ -91,10 +136,14 @@ void Shell::select(const std::string& sym) {  // helper: the list + the detail f
     m_painting = false;
 
     const auto syms = m_watch.symbols();
-    const bool has = !sym.empty() && m_watch.contains(sym);
-    m_act_remove->set_enabled(has);
-    m_act_up->set_enabled(has && syms.front() != sym);
-    m_act_down->set_enabled(has && syms.back() != sym);
+    const bool listed = !sym.empty() && m_watch.contains(sym);
+    m_act_remove->set_enabled(listed);
+    m_act_up->set_enabled(listed && syms.front() != sym);
+    m_act_down->set_enabled(listed && syms.back() != sym);
+    // A market from the ticker can be viewed without being in the list.
+    const bool has = listed || (!sym.empty() && (m_day.count(sym) || model::find_market(sym)));
+    m_d_add.set_visible(has && !listed);
+    if (has && !listed && !m_day.count(sym)) fetch_day(sym);
 
     if (!has) {
         m_detail_stack.set_visible_child(m_watch.count() ? "quote" : "empty");
@@ -309,6 +358,7 @@ void Shell::update_status() {  // helper
     if (m_inflight > 0) s = "Updating…";
     else if (m_updated == 0 && !m_errors.empty()) s = "Can't reach Yahoo Finance";
     else if (m_updated) s = "Updated " + model::fmt_clock(m_updated, local_offset());
+    if (m_refresh_secs == 0) s += s.empty() ? "Auto-refresh off" : " \u00b7 auto-refresh off";
     if (m_quotes.demo()) s = s.empty() ? "Demo quotes" : "Demo · " + s;
     m_status.set_text(s);
     if (!m_errors.empty() && m_updated) {
@@ -326,6 +376,10 @@ void Shell::save() {  // helper: the watchlist file
     s.symbols = m_watch.symbols();
     s.range = model::spec(m_range).label;
     s.show_points = m_points;
+    s.refresh_secs = m_refresh_secs;
+    s.show_ticker = m_show_ticker;
+    s.ticker_scroll = m_ticker_scroll;
+    s.ticker = m_ticker_syms;
     s.fresh = false;
     if (!model::save_saved(m_saved_path, s))
         if (auto lg = log::get(log::Area::Store)) lg->warn("could not save {}", m_saved_path);

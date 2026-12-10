@@ -43,6 +43,8 @@ class AboutWindow;
 class ShortcutsDialog;
 class Chart;
 class Sparkline;
+class Ticker;
+class PreferencesDialog;
 
 class Shell : public Gtk::ApplicationWindow {
 public:
@@ -74,9 +76,14 @@ private:
     void on_about();                               // category: handler
     void on_shortcuts();                           // category: handler
     void on_dump_registry();                       // category: handler
+    void on_preferences();                         // category: handler: Ctrl+comma / menu
+    void on_add_viewed();                          // category: handler: "Add to Watchlist" on a market
 
     // -- helpers ----------------------------------------------------------------
-    void refresh_all();                            // category: helper: every row's 1D quote
+    void refresh_all();                            // category: helper: every row's + ticker's 1D quote
+    void fetch_day(const std::string& sym);        // category: helper: one 1D quote -> on_day
+    void paint_ticker();                           // category: helper: the strip from m_day
+    void restart_timer();                          // category: helper: m_refresh_secs -> the timer
     void on_day(const std::string& sym, std::optional<model::Series> s, const std::string& err);   // helper
     void select(const std::string& sym);           // category: helper: the list + the detail follow
     void load_range();                             // category: helper: the chart's series for m_sel
@@ -100,6 +107,7 @@ private:
     model::Range         m_range = model::Range::D1;
     bool                 m_points = false;         // pills show points, not %
     std::string          m_saved_path;
+    std::string          m_snapshot_path;          // the tile reads it (model/Snapshot)
     bool                 m_repaint_queued = false;
     bool                 m_painting = false;       // a repaint selects rows: not a user choice
     std::string          m_adding;                 // a symbol being checked before it is added
@@ -111,12 +119,21 @@ private:
     long long                            m_updated = 0;  // last successful refresh (epoch s)
     int                                  m_inflight = 0;
 
+    // Preferences (saved with the watchlist; applied live; not undoable).
+    int                      m_refresh_secs = 60;   // 0 = off
+    bool                     m_show_ticker = true;
+    bool                     m_ticker_scroll = true;
+    std::vector<std::string> m_ticker_syms;        // market symbols, catalog order
+
     QuoteService     m_quotes;
     sigc::connection m_timer;
 
     // -- widgets ----------------------------------------------------------------
-    widgets::Button     m_refresh_button;
+    widgets::Button     m_about_button;    // the app's symbolic icon: opens About
     widgets::MenuButton m_menu_button;
+    widgets::Box        m_root;            // ticker strip / body
+    widgets::Box        m_ticker_strip;
+    std::unique_ptr<Ticker> m_ticker;
     widgets::Box        m_body;            // sidebar | detail
 
     widgets::Box            m_sidebar;
@@ -134,6 +151,7 @@ private:
     widgets::ScrolledWindow m_quote_scroll;
     widgets::Box            m_quote_page;
     widgets::Label          m_d_symbol, m_d_name, m_d_price, m_d_change, m_d_asof;
+    widgets::Button         m_d_add;          // shown for a market that isn't in the list
     widgets::Box            m_range_bar;
     std::vector<widgets::ToggleButton*> m_range_buttons;   // managed, owned by m_range_bar
     widgets::Label          m_chart_caption;
@@ -155,6 +173,7 @@ private:
 
     std::unique_ptr<AboutWindow>     m_about;
     std::unique_ptr<ShortcutsDialog> m_shortcuts;
+    std::unique_ptr<PreferencesDialog> m_prefs;
 };
 
 }  // namespace stocks

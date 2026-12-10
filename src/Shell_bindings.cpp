@@ -23,6 +23,7 @@ void Shell::bind_actions() {  // bindings: win.* + undo keys + timer
     add_action("shortcuts", sigc::mem_fun(*this, &Shell::on_shortcuts));
     add_action("dump-registry", sigc::mem_fun(*this, &Shell::on_dump_registry));
     add_action("quit", [this] { close(); });
+    add_action("preferences", sigc::mem_fun(*this, &Shell::on_preferences));
     add_action_bool("points", sigc::mem_fun(*this, &Shell::on_toggle_pills), false);
 
     // win.range('1D') ... one parameterised verb for every range button and key.
@@ -78,14 +79,7 @@ void Shell::bind_actions() {  // bindings: win.* + undo keys + timer
             return false;
         }, false);
     m_list.add_controller(list_keys);
-
-    // Quotes go stale: every minute, while the window lives.
-    m_timer = Glib::signal_timeout().connect_seconds(
-        [this] {
-            refresh_all();
-            return true;
-        },
-        60);
+    // The refresh timer is restart_timer()'s: its interval is a preference.
 }
 
 }  // namespace stocks

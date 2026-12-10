@@ -93,7 +93,20 @@ void Chart::draw(const Cairo::RefPtr<Cairo::Context>& cr, int w, int h) {
     lo -= span * 0.06;
     hi += span * 0.06;
 
-    const double left = 8, right = 64, top = 34, bottom = 28;
+    // The price column is as wide as its widest label.
+    const auto ticks = model::nice_ticks(lo, hi, 4);
+    double label_w = 40;
+    for (double v : ticks) {
+        auto l = create_pango_layout(model::fmt_price(v));
+        Pango::FontDescription fd;
+        fd.set_family("Sans");
+        fd.set_size(9 * PANGO_SCALE);
+        l->set_font_description(fd);
+        int tw = 0, th = 0;
+        l->get_pixel_size(tw, th);
+        label_w = std::max(label_w, double(tw));
+    }
+    const double left = 8, right = label_w + 18, top = 34, bottom = 28;
     const double pw = w - left - right, ph = h - top - bottom;
     if (pw < 40 || ph < 40) return;
     const std::size_t n = m_c.size();
@@ -102,7 +115,7 @@ void Chart::draw(const Cairo::RefPtr<Cairo::Context>& cr, int w, int h) {
 
     // Grid + price labels.
     cr->set_line_width(1);
-    for (double v : model::nice_ticks(lo, hi, 4)) {
+    for (double v : ticks) {
         const double y = std::round(Y(v)) + 0.5;
         cr->set_source_rgba(1, 1, 1, 0.08);
         cr->move_to(left, y);

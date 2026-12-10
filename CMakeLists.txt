@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(stocks VERSION 0.1.0 LANGUAGES C CXX)
+project(stocks VERSION 0.4.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -23,6 +23,7 @@ add_library(stocks_model STATIC
     src/model/Format.cpp      # every number and time the UI shows
     src/model/Demo.cpp        # offline quotes in Yahoo's shape (--demo)
     src/model/Look.cpp        # tints, hues, the stylesheet checks
+    src/model/Snapshot.cpp    # the file the quick-settings tile reads
     src/model/Shortcuts.cpp   # the one list of keys (App wires, the dialog shows)
 )
 target_include_directories(stocks_model PUBLIC include)
@@ -31,7 +32,8 @@ target_include_directories(stocks_model PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/thir
 # -- headless selftest ------------------------------------------------------------
 add_executable(stocks_selftest src/model/selftest.cpp)
 target_link_libraries(stocks_selftest PRIVATE stocks_model)
-target_compile_definitions(stocks_selftest PRIVATE STOCKS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_definitions(stocks_selftest PRIVATE STOCKS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+                                                 STOCKS_BINARY_DIR="${CMAKE_CURRENT_BINARY_DIR}")
 
 # -- resources (gresource): the skin + icons compiled into the binary --------------
 find_program(GLIB_COMPILE_RESOURCES glib-compile-resources REQUIRED)
@@ -66,6 +68,8 @@ add_executable(stocks
     src/QuoteService.cpp
     src/Chart.cpp
     src/Sparkline.cpp
+    src/Ticker.cpp
+    src/PreferencesDialog.cpp
     src/AboutWindow.cpp
     src/ShortcutsDialog.cpp
     src/Registry.cpp

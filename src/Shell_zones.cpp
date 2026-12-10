@@ -1,5 +1,6 @@
 #include "Shell.hpp"
 #include "Chart.hpp"
+#include "Ticker.hpp"
 #include "model/Format.hpp"
 
 #include <gtkmm/headerbar.h>
@@ -25,10 +26,13 @@ void Shell::build_shell() {  // zone: frame + header + body
     title->add_css_class("title");
     hb->set_title_widget(*title);
 
-    m_refresh_button.set_icon_name("view-refresh-symbolic");
-    m_refresh_button.set_tooltip_text("Refresh quotes (Ctrl+R)");
-    m_refresh_button.set_action_name("win.refresh");
-    hb->pack_start(m_refresh_button);
+    // No refresh button: quotes refresh on the timer (Preferences), and
+    // Ctrl+R / F5 / the menu refresh now. The corner is the app's: its
+    // symbolic icon, which opens About.
+    m_about_button.set_icon_name("stocks-logo-symbolic");
+    m_about_button.set_tooltip_text("About Stocks (F1)");
+    m_about_button.set_action_name("win.about");
+    hb->pack_start(m_about_button);
 
     m_menu_button.set_icon_name("open-menu-symbolic");
     m_menu_button.set_tooltip_text("Menu");
@@ -37,11 +41,20 @@ void Shell::build_shell() {  // zone: frame + header + body
     hb->pack_end(m_menu_button);
     set_titlebar(*hb);
 
+    // The ticker strip across the top: the big markets, from Preferences.
+    m_ticker = std::make_unique<Ticker>();
+    m_ticker->signal_activated().connect([this](const std::string& sym) { select(sym); });
+    m_ticker_strip.add_css_class("ticker-strip");
+    m_ticker_strip.append(*m_ticker);
+    m_root.append(m_ticker_strip);
+
     build_sidebar();
     build_detail();
+    m_body.set_vexpand(true);
     m_body.append(m_sidebar);
     m_body.append(m_detail_stack);
-    set_child(m_body);
+    m_root.append(m_body);
+    set_child(m_root);
 }
 
 void Shell::build_sidebar() {  // zone: brand, entry, list, foot
@@ -83,7 +96,7 @@ void Shell::build_sidebar() {  // zone: brand, entry, list, foot
     m_sidebar.append(*head);
 
     m_list.add_css_class("watchlist");
-    m_list.set_selection_mode(Gtk::SelectionMode::BROWSE);
+    m_list.set_selection_mode(Gtk::SelectionMode::SINGLE);
     m_list.signal_row_selected().connect(sigc::mem_fun(*this, &Shell::on_row_selected));
     m_list_scroll.set_policy(Gtk::PolicyType::NEVER, Gtk::PolicyType::AUTOMATIC);
     m_list_scroll.set_vexpand(true);
@@ -122,7 +135,7 @@ void Shell::build_detail() {  // zone: empty page + quote page
     m_empty_page.set_halign(Gtk::Align::CENTER);
     m_empty_page.set_spacing(10);
     auto* icon = Gtk::make_managed<Gtk::Image>();
-    icon->set_from_icon_name("io.github.scott8420.Stocks");
+    icon->set_from_icon_name("stocks-logo");
     icon->set_pixel_size(128);
     m_empty_page.append(*icon);
     auto* t = Gtk::make_managed<Gtk::Label>("Your watchlist is empty");
@@ -148,7 +161,15 @@ void Shell::build_detail() {  // zone: empty page + quote page
     m_d_name.add_css_class("detail-name");
     m_d_name.set_halign(Gtk::Align::START);
     m_d_name.set_ellipsize(Pango::EllipsizeMode::END);
-    names->append(m_d_symbol);
+    auto* sym_row = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 12);
+    sym_row->append(m_d_symbol);
+    m_d_add.set_label("Add to Watchlist");
+    m_d_add.add_css_class("ghost");
+    m_d_add.set_valign(Gtk::Align::CENTER);
+    m_d_add.set_visible(false);
+    m_d_add.signal_clicked().connect(sigc::mem_fun(*this, &Shell::on_add_viewed));
+    sym_row->append(m_d_add);
+    names->append(*sym_row);
     names->append(m_d_name);
     top->append(*names);
 
@@ -239,6 +260,7 @@ Glib::RefPtr<Gio::Menu> Shell::build_menu() {  // zone: the hamburger model
     menu->append_section(list);
 
     auto help = Gio::Menu::create();
+    help->append("Preferences", "win.preferences");
     help->append("Keyboard Shortcuts", "win.shortcuts");
     help->append("About Stocks", "win.about");
     help->append("Quit", "win.quit");
