@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=io.github.scott8420.Stocks
+Exec=@EXEC@ --gapplication-service

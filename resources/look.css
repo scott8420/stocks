@@ -1,0 +1,138 @@
+/* Stocks: the look. Cairn's look stone made Stocks' own: dark glass on a deep
+   gradient, a glow that follows the selected symbol (green up, red down),
+   a colour per symbol, green and red pills. Every rule hangs off window.look.
+   Plain GTK4 CSS: no libadwaita, no var(), and no double hyphen inside a
+   comment (the selftest checks). model/Look.hpp holds the names. */
+
+window.look { background-color: #0b0e1f; color: #f3f4fb; }
+window.look headerbar {
+  background: transparent; box-shadow: none; border: none;
+  min-height: 44px; color: #f3f4fb;
+}
+window.look headerbar button, window.look headerbar menubutton > button {
+  color: rgba(243,244,251,0.85); background: transparent; box-shadow: none; border: none;
+  border-radius: 10px;
+}
+window.look headerbar button:hover, window.look headerbar menubutton > button:hover {
+  background-color: rgba(255,255,255,0.10);
+}
+window.look headerbar menubutton > button:checked { background-color: rgba(255,255,255,0.16); }
+window.look .title { font-weight: 700; color: rgba(243,244,251,0.80); }
+
+/* The moods: the glow behind everything. */
+window.look.tint-up {
+  background-image:
+    radial-gradient(circle at 85% 8%, rgba(52,211,153,0.42), transparent 48%),
+    radial-gradient(circle at 10% 95%, rgba(99,102,241,0.35), transparent 50%),
+    linear-gradient(160deg, #0c1a2b 0%, #10183a 55%, #0a0f24 100%);
+}
+window.look.tint-down {
+  background-image:
+    radial-gradient(circle at 85% 8%, rgba(251,113,133,0.42), transparent 48%),
+    radial-gradient(circle at 10% 95%, rgba(168,85,247,0.32), transparent 50%),
+    linear-gradient(160deg, #211029 0%, #1a1238 55%, #0e0b22 100%);
+}
+window.look.tint-flat {
+  background-image:
+    radial-gradient(circle at 85% 8%, rgba(56,189,248,0.36), transparent 48%),
+    radial-gradient(circle at 10% 95%, rgba(236,72,153,0.28), transparent 50%),
+    linear-gradient(160deg, #0d1430 0%, #141238 55%, #0b0e1f 100%);
+}
+
+/* The sidebar: frosted glass. */
+window.look .sidebar-pane {
+  background-color: rgba(255,255,255,0.045);
+  border-right: 1px solid rgba(255,255,255,0.07);
+}
+window.look .brand { font-size: 1.9em; font-weight: 800; color: #ffffff; }
+window.look .brand-date { font-size: 1.15em; font-weight: 700; color: rgba(243,244,251,0.50); }
+window.look entry.symbol-entry {
+  background-color: rgba(255,255,255,0.08); color: #ffffff; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.10); min-height: 34px; box-shadow: none;
+}
+window.look entry.symbol-entry:focus-within { border-color: rgba(129,140,248,0.75); }
+window.look .entry-error { color: #fda4af; font-size: 0.9em; }
+
+window.look list.watchlist { background: transparent; }
+window.look list.watchlist row {
+  border-radius: 14px; margin: 2px 8px; padding: 8px 10px; background: transparent;
+}
+window.look list.watchlist row:hover { background-color: rgba(255,255,255,0.06); }
+window.look list.watchlist row:selected {
+  background-color: rgba(255,255,255,0.13);
+  box-shadow: inset 0 1px rgba(255,255,255,0.10);
+}
+window.look .row-symbol { font-weight: 800; font-size: 1.08em; color: #ffffff; }
+window.look .row-name { font-size: 0.86em; color: rgba(243,244,251,0.55); }
+window.look .row-price { font-weight: 700; font-feature-settings: "tnum"; color: #ffffff; }
+
+/* A colour per symbol: the avatar. */
+window.look .avatar {
+  min-width: 36px; min-height: 36px; border-radius: 12px;
+  font-weight: 800; font-size: 0.82em; color: #ffffff;
+  box-shadow: inset 0 1px rgba(255,255,255,0.35), 0 4px 12px rgba(0,0,0,0.30);
+}
+window.look .hue-0 { background-image: linear-gradient(145deg, #f472b6, #db2777); }
+window.look .hue-1 { background-image: linear-gradient(145deg, #fb923c, #ea580c); }
+window.look .hue-2 { background-image: linear-gradient(145deg, #facc15, #ca8a04); }
+window.look .hue-3 { background-image: linear-gradient(145deg, #4ade80, #16a34a); }
+window.look .hue-4 { background-image: linear-gradient(145deg, #2dd4bf, #0d9488); }
+window.look .hue-5 { background-image: linear-gradient(145deg, #38bdf8, #0284c7); }
+window.look .hue-6 { background-image: linear-gradient(145deg, #818cf8, #4f46e5); }
+window.look .hue-7 { background-image: linear-gradient(145deg, #c084fc, #9333ea); }
+
+/* The change pill: click to switch percent and points. */
+window.look button.pill {
+  min-width: 82px; min-height: 0; padding: 4px 8px; border-radius: 8px; border: none;
+  font-weight: 700; font-feature-settings: "tnum"; color: #ffffff; box-shadow: none;
+  background-image: none; background-color: rgba(148,163,184,0.35);
+}
+window.look button.pill.up   { background-image: linear-gradient(180deg, #34d399, #059669); }
+window.look button.pill.down { background-image: linear-gradient(180deg, #fb7185, #e11d48); }
+window.look button.pill:hover { opacity: 0.88; }
+
+/* Quiet buttons on the dark ground. */
+window.look button.ghost {
+  border-radius: 9999px; padding: 4px 12px; border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.06); color: #ffffff; box-shadow: none; min-height: 0;
+}
+window.look button.ghost:hover { background: rgba(255,255,255,0.14); }
+window.look button.ghost:disabled { opacity: 0.35; }
+window.look .sidebar-foot { border-top: 1px solid rgba(255,255,255,0.06); padding: 8px 12px; }
+window.look .status { font-size: 0.85em; color: rgba(243,244,251,0.50); }
+
+/* The detail side. */
+window.look .detail-symbol { font-size: 2.0em; font-weight: 800; color: #ffffff; }
+window.look .detail-name { font-size: 1.05em; color: rgba(243,244,251,0.62); }
+window.look .detail-price { font-size: 2.6em; font-weight: 800; color: #ffffff; font-feature-settings: "tnum"; }
+window.look .detail-change { font-size: 1.2em; font-weight: 700; font-feature-settings: "tnum"; }
+window.look .detail-asof { font-size: 0.88em; color: rgba(243,244,251,0.50); }
+window.look .up   { color: #34d399; }
+window.look .down { color: #fb7185; }
+window.look .flat { color: rgba(243,244,251,0.65); }
+
+window.look .range-bar {
+  background-color: rgba(255,255,255,0.06); border-radius: 12px; padding: 3px;
+  border: 1px solid rgba(255,255,255,0.07);
+}
+window.look .range-bar button {
+  border-radius: 9px; padding: 4px 12px; min-height: 0; border: none; box-shadow: none;
+  background: transparent; color: rgba(243,244,251,0.72); font-weight: 700;
+}
+window.look .range-bar button:hover { background: rgba(255,255,255,0.08); }
+window.look .range-bar button:checked { background: rgba(255,255,255,0.20); color: #ffffff; }
+
+window.look .glass {
+  background-color: rgba(255,255,255,0.06); border-radius: 18px; padding: 14px 18px;
+  border: 1px solid rgba(255,255,255,0.09);
+  box-shadow: inset 0 1px rgba(255,255,255,0.08), 0 10px 30px rgba(0,0,0,0.25);
+}
+window.look .stat-key { font-size: 0.85em; color: rgba(243,244,251,0.50); }
+window.look .stat-val { font-weight: 700; color: #ffffff; font-feature-settings: "tnum"; }
+window.look .chart-caption { font-size: 0.9em; font-weight: 700; }
+
+window.look .hero-title { font-size: 2.0em; font-weight: 800; color: #ffffff; }
+window.look .hero-sub { font-size: 1.05em; color: rgba(243,244,251,0.65); }
+
+window.look scrolledwindow, window.look viewport { background: transparent; }
+window.look popover contents { background-color: #1a1d33; color: #f3f4fb; }

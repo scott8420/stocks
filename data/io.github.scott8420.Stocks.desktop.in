@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Stocks
+GenericName=Stock Tracker
+Comment=Follow your stocks, indexes and crypto
+Exec=@EXEC@
+Icon=io.github.scott8420.Stocks
+Terminal=false
+Categories=Office;Finance;GTK;
+Keywords=stocks;market;quotes;finance;ticker;watchlist;
+StartupNotify=true
+StartupWMClass=io.github.scott8420.Stocks
+DBusActivatable=true

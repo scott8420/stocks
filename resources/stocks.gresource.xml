@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Stocks resource bundle: the skin and the icons, compiled into the binary.
+     GTK's icon lookup wants the trailing .../scalable/apps/ path, so the icon
+     prefix ends there and App passes only /io/github/scott8420/Stocks/icons to
+     add_resource_path (GTK appends scalable/apps/ itself). -->
+<gresources>
+  <gresource prefix="/io/github/scott8420/Stocks">
+    <file>look.css</file>
+  </gresource>
+  <gresource prefix="/io/github/scott8420/Stocks/icons/scalable/apps">
+    <file preprocess="xml-stripblanks" alias="io.github.scott8420.Stocks.svg">icons/scalable/apps/io.github.scott8420.Stocks.svg</file>
+    <file preprocess="xml-stripblanks" alias="io.github.scott8420.Stocks-symbolic.svg">icons/scalable/apps/io.github.scott8420.Stocks-symbolic.svg</file>
+  </gresource>
+</gresources>
