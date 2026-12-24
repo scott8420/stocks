@@ -11,6 +11,7 @@
 #   ~/.local/share/gnome-shell/extensions/stocks-tile@scott8420.github.io
 #                                  the quick-settings tile (enabled at login)
 #
+# ./install.sh --release  build an optimised copy in build-release/, install that
 # ./install.sh --no-tile skips the tile.
 #
 # Builds first (./build.sh is incremental). Re-run after pulling changes.
@@ -19,6 +20,16 @@
 # -----------------------------------------------------------------------------
 set -e
 cd "$(dirname "${BASH_SOURCE[0]}")"
+
+# --release (see above) may go anywhere on the line: note it, drop it from the
+# options the rest of this script reads.
+RELEASE=0
+BUILD_TREE=build
+rel_args=()
+for a in "$@"; do
+    if [ "$a" = --release ]; then RELEASE=1; BUILD_TREE=build-release; else rel_args+=("$a"); fi
+done
+set -- ${rel_args[@]+"${rel_args[@]}"}
 
 APP_ID="io.github.scott8420.Stocks"
 LIB="$HOME/.local/lib/stocks"
@@ -44,12 +55,18 @@ if [ "${1:-}" = "--uninstall" ]; then
     exit 0
 fi
 
-./build.sh
-[ -f build/stocks ] || { echo "Missing build/stocks after the build." >&2; exit 1; }
+if [ "$RELEASE" = 1 ]; then
+    [ "${SKIP_DEPS:-0}" = 1 ] || ./build.sh --deps
+    cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
+    cmake --build build-release --target stocks -j"$(nproc)"
+else
+    ./build.sh
+fi
+[ -f $BUILD_TREE/stocks ] || { echo "Missing $BUILD_TREE/stocks after the build." >&2; exit 1; }
 
 mkdir -p "$LIB" "$BIN" "$APPS" "$ICONS" "$SYMBOLIC" "$SERVICES" "$META"
 # Copy beside, then rename: a running Stocks keeps its old file.
-install -m 755 build/stocks "$LIB/.stocks.new" && mv -f "$LIB/.stocks.new" "$LIB/stocks"
+install -m 755 $BUILD_TREE/stocks "$LIB/.stocks.new" && mv -f "$LIB/.stocks.new" "$LIB/stocks"
 ln -sfn "$LIB/stocks" "$BIN/stocks"
 
 sed "s|@EXEC@|$LIB/stocks|g" "data/$APP_ID.desktop.in" > "$APPS/$APP_ID.desktop"
